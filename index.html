@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grass Squad</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="stage" aria-label="Grass Squad">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <div class="hud hud-top">
+          <div class="stat">
+            <span>Wave</span>
+            <strong id="wave-value">1</strong>
+          </div>
+          <div class="stat">
+            <span>Coins</span>
+            <strong id="coin-value">0</strong>
+          </div>
+          <div class="stat">
+            <span>Level</span>
+            <strong id="level-value">1</strong>
+          </div>
+          <div class="stat">
+            <span>Monsters</span>
+            <strong id="monster-value">0</strong>
+          </div>
+        </div>
+
+        <div class="health-wrap" aria-label="Commander health">
+          <div id="health-bar" class="health-bar"></div>
+        </div>
+
+        <div class="upgrade-bar" aria-label="Squad upgrades">
+          <button id="hire-button" type="button">
+            <span>Hire</span>
+            <strong id="hire-cost">10</strong>
+          </button>
+          <button id="damage-button" type="button">
+            <span>Blade</span>
+            <strong id="damage-cost">16</strong>
+          </button>
+          <button id="speed-button" type="button">
+            <span>Boots</span>
+            <strong id="speed-cost">14</strong>
+          </button>
+        </div>
+
+        <div id="toast" class="toast" aria-live="polite"></div>
+
+        <div id="start-screen" class="start-screen">
+          <div class="start-content">
+            <p class="eyebrow">Prototype</p>
+            <h1 id="start-title">Grass Squad</h1>
+            <button id="start-button" type="button">Start Run</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
