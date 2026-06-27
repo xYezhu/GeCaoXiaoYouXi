@@ -16,6 +16,12 @@ http://localhost:5173
 
 No external packages are required. The preview server uses Node.js built-in modules only.
 
+To run the game by opening `index.html` directly from the filesystem, rebuild the standalone script after source changes:
+
+```powershell
+npm run build:standalone
+```
+
 ## Project layout
 
 ```text
@@ -60,4 +66,5 @@ Keep large raw files out of Git if they become too heavy. Add a shared storage n
 ## Scripts
 
 - `npm start` starts the local preview server.
+- `npm run build:standalone` bundles the module source for direct `index.html` use.
 - `npm run check` checks JavaScript syntax.

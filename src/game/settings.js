@@ -1,4 +1,10 @@
 export const GAME_CONFIG = {
+  scene: {
+    columns: 24,
+    rows: 15,
+    tileSize: 48,
+    seed: 1076218
+  },
   player: {
     radius: 18,
     speed: 205,

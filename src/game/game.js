@@ -1,5 +1,11 @@
 import { COLORS, GAME_CONFIG } from "./settings.js";
 import { createInput } from "./input.js";
+import {
+  createSceneGrid,
+  drawSceneGrid,
+  scalePointBetweenSceneLayouts,
+  updateSceneLayout
+} from "./scene-grid.js";
 
 const TAU = Math.PI * 2;
 
@@ -80,11 +86,20 @@ export function createGame({ canvas, ui }) {
   function movePlayer(dt) {
     const move = input.movement();
     const speed = GAME_CONFIG.player.speed * state.speedMultiplier;
+    const bounds = state.scene.bounds;
 
     state.player.x += move.x * speed * dt;
     state.player.y += move.y * speed * dt;
-    state.player.x = clamp(state.player.x, 28, state.width - 28);
-    state.player.y = clamp(state.player.y, 28, state.height - 28);
+    state.player.x = clamp(
+      state.player.x,
+      bounds.x + state.player.radius,
+      bounds.x + bounds.width - state.player.radius
+    );
+    state.player.y = clamp(
+      state.player.y,
+      bounds.y + state.player.radius,
+      bounds.y + bounds.height - state.player.radius
+    );
   }
 
   function updateSoldiers(dt) {
@@ -177,22 +192,23 @@ export function createGame({ canvas, ui }) {
 
   function spawnMonster() {
     const side = Math.floor(Math.random() * 4);
-    const margin = 34;
+    const bounds = state.scene.bounds;
+    const margin = state.scene.tileSize * 0.72;
     let x = 0;
     let y = 0;
 
     if (side === 0) {
-      x = Math.random() * state.width;
-      y = -margin;
+      x = bounds.x + Math.random() * bounds.width;
+      y = bounds.y - margin;
     } else if (side === 1) {
-      x = state.width + margin;
-      y = Math.random() * state.height;
+      x = bounds.x + bounds.width + margin;
+      y = bounds.y + Math.random() * bounds.height;
     } else if (side === 2) {
-      x = Math.random() * state.width;
-      y = state.height + margin;
+      x = bounds.x + Math.random() * bounds.width;
+      y = bounds.y + bounds.height + margin;
     } else {
-      x = -margin;
-      y = Math.random() * state.height;
+      x = bounds.x - margin;
+      y = bounds.y + Math.random() * bounds.height;
     }
 
     state.monsters.push({
@@ -303,33 +319,7 @@ export function createGame({ canvas, ui }) {
   }
 
   function drawGround() {
-    const grid = 44;
-    const offset = (state.elapsed * 18) % grid;
-
-    ctx.fillStyle = COLORS.ground;
-    ctx.fillRect(0, 0, state.width, state.height);
-
-    ctx.fillStyle = COLORS.groundAlt;
-    for (let x = -grid; x < state.width + grid; x += grid) {
-      for (let y = -grid; y < state.height + grid; y += grid) {
-        if (((x + y) / grid) % 2 === 0) {
-          ctx.fillRect(x + offset, y, grid, grid);
-        }
-      }
-    }
-
-    ctx.strokeStyle = COLORS.grid;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = -offset; x < state.width; x += grid) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, state.height);
-    }
-    for (let y = -offset; y < state.height; y += grid) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(state.width, y);
-    }
-    ctx.stroke();
+    drawSceneGrid(ctx, state.scene, state.width, state.height);
   }
 
   function drawPlayer() {
@@ -411,9 +401,8 @@ export function createGame({ canvas, ui }) {
 
   function syncCanvasSize() {
     const size = getCanvasSize();
-    const ratioX = state.width > 0 ? size.width / state.width : 1;
-    const ratioY = state.height > 0 ? size.height / state.height : 1;
     const dpr = window.devicePixelRatio || 1;
+    const previousBounds = { ...state.scene.bounds };
 
     canvas.width = Math.floor(size.width * dpr);
     canvas.height = Math.floor(size.height * dpr);
@@ -421,13 +410,12 @@ export function createGame({ canvas, ui }) {
 
     state.width = size.width;
     state.height = size.height;
-    state.player.x *= ratioX;
-    state.player.y *= ratioY;
+    updateSceneLayout(state.scene, size.width, size.height);
+    scalePointBetweenSceneLayouts(state.player, previousBounds, state.scene.bounds);
 
     for (const collection of [state.soldiers, state.monsters, state.particles]) {
       for (const item of collection) {
-        item.x *= ratioX;
-        item.y *= ratioY;
+        scalePointBetweenSceneLayouts(item, previousBounds, state.scene.bounds);
       }
     }
   }
@@ -504,9 +492,14 @@ export function createGame({ canvas, ui }) {
 }
 
 function createInitialState(size) {
+  const scene = createSceneGrid(GAME_CONFIG.scene);
+  updateSceneLayout(scene, size.width, size.height);
+  const spawn = scene.cellToWorld(Math.floor(scene.columns / 2), Math.floor(scene.rows / 2));
+
   return {
     width: size.width,
     height: size.height,
+    scene,
     elapsed: 0,
     wave: 1,
     level: 1,
@@ -522,8 +515,8 @@ function createInitialState(size) {
     speedMultiplier: 1,
     gameOver: false,
     player: {
-      x: size.width / 2,
-      y: size.height / 2,
+      x: spawn.x,
+      y: spawn.y,
       radius: GAME_CONFIG.player.radius,
       hp: GAME_CONFIG.player.maxHp,
       maxHp: GAME_CONFIG.player.maxHp
